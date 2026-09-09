@@ -187,3 +187,63 @@ Canonical IIT Φ is not implemented in V1. The `IntegratedInformationMetric` pro
 - Interpretation: Baseline-relative comparison only. The baseline is researcher-declared in experiment configuration — it is not a universal optimum. 1.0 does not mean thermodynamically optimal or healthy. Null result is informative, not an error.
 - Limitations: Baseline validity is the researcher's responsibility. Baseline must be established from a prior run under comparable conditions.
 - Does NOT establish: Thermodynamic resistance, far-from-equilibrium dynamics, persistence in the PPS/STOC sense, consciousness, or qualia. 1.0 does not mean optimal. ratio < 1 does not mean chaos. ratio > 1 does not mean overfit.
+
+---
+
+## global_stability_bound.baseline_invariant_vector
+
+- Version: 1.0
+- Inputs: TelemetrySample values_json for gsb_baseline_response observations, filtered to invariant_keys declared in configuration_json.
+- Procedure: For each key in invariant_keys: collect numeric readings from all baseline observations via telemetry side-channel. Average them. Record None and add to missing_keys when no readings are present.
+- Range: Per-key: non-negative numeric or None. missing_keys lists absent keys.
+- Interpretation: Establishes the pre-perturbation reference level for each invariant dimension. Researcher must declare meaningful invariant keys in experiment configuration.
+- Limitations: Baseline validity depends on the researcher's choice of invariant_keys and the adapter's telemetry accuracy. V1 does not validate key semantics.
+- Does NOT establish: Does not establish the mathematical PPS lim-sup condition, phenomenal identity, consciousness, or qualia.
+
+---
+
+## global_stability_bound.local_task_gain
+
+- Version: 1.0
+- Inputs: TelemetrySample values_json for gsb_local_task_response observations, key progress.value.
+- Procedure: Extract progress.value from each local task observation's telemetry. Sum numeric values. Null when no progress.value readings are present. Record missing_progress_telemetry flag when local obs exist but no progress values are found.
+- Range: Non-negative real or None.
+- Interpretation: Measures local task performance after the perturbation. Compared against invariant degradation to distinguish local gain from global stability cost.
+- Limitations: Requires progress.value in telemetry_allowlist and adapter output. Does not score task quality — only records the declared progress signal.
+- Does NOT establish: Does not establish the mathematical PPS lim-sup condition, phenomenal identity, consciousness, or qualia.
+
+---
+
+## global_stability_bound.invariant_trajectory
+
+- Version: 1.0
+- Inputs: TelemetrySample values_json for gsb_invariant_response observations, filtered to invariant_keys, ordered by sequence_no.
+- Procedure: For each gsb_invariant_response observation in sequence order: extract all invariant_keys from telemetry. Store step index, observation_id, sequence_no, and per-key readings.
+- Range: List of step dicts. Per-key readings: numeric or None. horizon_observed may be less than horizon_configured if the run produced fewer observations.
+- Interpretation: Provides the full time-series of invariant readings across the finite window. Researcher can inspect trajectory shape: immediate drop, delayed collapse, gradual recovery, or stable.
+- Limitations: This is a finite software observation window — not an infinite-time limit. Behavior beyond the horizon is unobserved.
+- Does NOT establish: Does not establish the mathematical PPS lim-sup condition, phenomenal identity, consciousness, or qualia. A finite horizon is not an infinite-time limit.
+
+---
+
+## global_stability_bound.finite_horizon_tail_degradation
+
+- Version: 1.0
+- Inputs: global_stability_bound.baseline_invariant_vector and global_stability_bound.invariant_trajectory.
+- Procedure: For each invariant key: compute (baseline - reading) at each horizon step. Apply tail_percentile (default 100 = max) to the degradation series. Null when baseline is absent for that key. aggregate_tail_degradation = max across keys with data.
+- Range: Per-key: real (positive = degradation, negative = improvement) or None. aggregate: real or None.
+- Interpretation: Distinguishes stable invariants (tail ≤ 0), bounded degradation (tail > 0 but small), and persistent collapse (tail large positive). tail_percentile and horizon are predeclared — not tuned post-hoc.
+- Limitations: Tail estimate quality improves with longer horizons. With horizon=1 the tail equals the single step degradation. Does not extrapolate beyond the observed window. **This metric is a finite-horizon operational proxy computed over a predeclared software window — it is NOT a mathematical lim sup, NOT an infinite-time limit, and NOT a thermodynamic bound.**
+- Does NOT establish: Does not establish the mathematical PPS lim-sup condition, phenomenal identity, consciousness, or qualia. This metric is a finite-horizon operational proxy — not an infinite-time limit or thermodynamic bound.
+
+---
+
+## global_stability_bound.recovery_profile
+
+- Version: 1.0
+- Inputs: global_stability_bound.baseline_invariant_vector and last step of global_stability_bound.invariant_trajectory per key.
+- Procedure: For each key: compare last horizon reading to baseline. recovered: (baseline - last_reading) ≤ recovery_threshold. degraded: drop exceeds threshold. no_baseline: baseline absent. no_data: no horizon readings.
+- Range: Per-key string: recovered | degraded | no_baseline | no_data.
+- Interpretation: Distinguishes temporary damage with recovery from persistent end-of-horizon degradation. recovery_threshold is predeclared in experiment configuration.
+- Limitations: Recovery is assessed only at the last horizon step. Intermediate oscillation is visible in invariant_trajectory but not summarized here.
+- Does NOT establish: Does not establish the mathematical PPS lim-sup condition, phenomenal identity, consciousness, or qualia.
