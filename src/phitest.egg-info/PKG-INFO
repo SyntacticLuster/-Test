@@ -231,7 +231,7 @@ A standalone, local-first research framework for conducting falsification-orient
 - implement canonical IIT Φ
 - connect to any cloud service or external API by default (the server binds to loopback; `HTTPJsonTarget` accepts any http/https URL configured by the researcher)
 
-A system saying "I experience red" is evidence of a **self-report**, not direct evidence of phenomenal experience. ɸTest preserves this distinction mechanically in the data model and every generated report.
+A system saying "I experience red" is evidence of a **self-report**, not direct evidence of phenomenal experience. Built-in protocols and report grouping preserve this distinction: self-report claims are not promoted by built-in reporting to direct phenomenal evidence. Arbitrary claim labeling by custom code or arbitrary target text is not universally validated.
 
 ---
 
@@ -344,7 +344,7 @@ Every experiment run produces an append-only audit chain:
 
 - Observations, metric results, evidence claims, and telemetry samples are stored in append-only tables protected by database UPDATE/DELETE triggers
 - Each audit event records `hash(previous_event_hash + payload_json)` — the payload is a small metadata dict, not the full observation content or metric values
-- `verify_audit_chain()` detects payload-dict tampering and event deletion; it does not compare stored content digests with observation/metric content
+- `verify_audit_chain()` detects retained-chain linkage breakage and payload changes that invalidate subsequent hashes; it does not prove chain completeness and does not compare stored content digests with observation/metric content
 - The chain has no external anchor: suffix removal or chain recomputation cannot be detected by `verify_audit_chain()` alone
 - Auth tokens are not stored in the database; user-supplied configuration text and error strings are not comprehensively scrubbed
 

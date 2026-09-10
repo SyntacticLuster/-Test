@@ -3,11 +3,11 @@
 ## Dependency direction
 
 ```
-domain/          Pure models, enums, errors — no dependencies
+domain/          Models, enums, errors — uses Pydantic; no I/O
   ↑
-ports/           Protocol interfaces (Repository, TargetAdapter) — depends on domain only
+ports/           Protocol interfaces (Repository, TargetAdapter) — depends on domain
   ↑
-application/     Services — depends on domain and ports, never on concrete adapters
+application/     Services — depends on domain, ports, configuration, and protocol/theory registries; does not directly import concrete adapters
   ↑
 adapters/        Concrete implementations — depends on domain and ports
   ↑
@@ -20,14 +20,14 @@ app.py           FastAPI routes — wires adapters into application services
 - `enums.py` — Status and type enumerations
 - `errors.py` — Application-specific exceptions
 
-No I/O. No framework imports.
+No I/O.
 
 ## Ports layer (`src/phitest/ports/`)
 
 - `repository.py` — `Repository` Protocol defining all persistence operations
 - `target.py` — `TargetAdapter` Protocol defining the target system interface
 
-The application layer depends only on these protocols, never on SQLite or HTTP directly.
+The application layer does not directly import the concrete SQLite or HTTP adapter implementations.
 
 ## Application layer (`src/phitest/application/`)
 

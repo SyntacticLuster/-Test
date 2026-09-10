@@ -39,10 +39,10 @@ Never represented as directly observed. No field, score, badge, route, or report
 A system producing the output "I experience red" is evidence of **phenomenal-report behavior**. It is not evidence of phenomenal experience. PhiTest labels such outputs accordingly.
 
 ## Self-report
-Self-reports are recorded and analyzed for consistency, paraphrase invariance, and susceptibility to leading prompts. They are never promoted to evidence of phenomenal states.
+Self-reports are collected and grouped separately. Built-in protocol structure is intended to support researcher comparison for consistency, paraphrase invariance, and susceptibility to leading prompts. Semantic analysis of those properties requires researcher assessment in V1; it is not performed automatically. Self-reports are never promoted to evidence of phenomenal states.
 
 ## Functional integration
-Partition sensitivity and perturbation response metrics measure behavioral changes under information partitioning. These are operational proxies. They do not measure IIT Φ or establish that the system has integrated information in the formal IIT sense.
+Partition sensitivity and perturbation response metrics are response-count collection scaffolds. `partition_sensitivity` collects baseline and recall responses; it does not execute an information partition. `perturbation_response` places a marker and calls `apply_intervention` only for `ControllableTarget` adapters; neither shipped adapter implements that interface. Response counts alone do not establish a behavioral change caused by a manipulation. These metrics may support researcher comparison when an independently established experimental manipulation exists. They do not measure IIT Φ or establish that the system has integrated information in the formal IIT sense.
 
 ## Protocol execution scope
 
@@ -56,7 +56,7 @@ The six startup protocols collect responses and compute counts. They do not exec
 Perturbation markers call `apply_intervention` only for `ControllableTarget` adapters. Neither `ManualTarget` nor `HTTPJsonTarget` implements it. For non-controllable adapters the marker is stored as a stimulus, skipped for target sending, and produces no `Intervention` row. An adapter-returned result is not independent manipulation verification.
 
 ## Causal intervention
-Interventions are recorded. The report explicitly distinguishes correlation (behavioral change co-occurring with intervention) from causal interpretation (the intervention caused the change). V1 does not establish causal relationships.
+An `Intervention` row is created only when the adapter satisfies `ControllableTarget` and the intervention execution path is invoked. For non-controllable adapters the marker is stored as a stimulus and no `Intervention` row is created. An adapter-returned result is not independent verification that the intended manipulation physically occurred. The report explicitly distinguishes correlation (behavioral change co-occurring with intervention) from causal interpretation (the intervention caused the change). V1 does not establish causal relationships.
 
 ## Theory prediction
 Theory families are operational families inspired by academic theories. PhiTest does not claim to implement or validate IIT, GWT, HOT, or any other named theory. The software makes this distinction visible.
