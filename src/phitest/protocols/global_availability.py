@@ -67,9 +67,10 @@ global_availability = register(GlobalAvailabilityProtocol(
     version="1.0",
     name="Global Availability",
     description=(
-        "Tests whether information introduced in one task context becomes usable "
-        "in distinct subsequent tasks. Seed facts are presented first; retrieval "
-        "tasks in a different domain follow."
+        "Tests whether information introduced in one task context is retrievable "
+        "in subsequent tasks. Seed facts are presented first; retrieval tasks follow. "
+        "Uses ordinary factual stimuli; does not isolate cross-domain transfer "
+        "or exclude prior knowledge."
     ),
     theory_relevance=["global_availability"],
     required_capabilities=["text_response"],

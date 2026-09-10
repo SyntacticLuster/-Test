@@ -147,9 +147,10 @@ Canonical IIT Φ is not implemented in V1. The `IntegratedInformationMetric` pro
 - Version: 1.0
 - Inputs: TelemetrySample values_json for observations of type resource_progress_response, filtered to compute/memory/consolidation dimension keys.
 - Procedure: Extract all resource dimension keys from each observation's telemetry. Sum numeric values across observations. Store per-observation vectors and aggregate total.
+- `observations_with_telemetry` counts matching observations processed (including those whose telemetry contained no resource keys).
 - Range: Per-key non-negative numeric values. Absent keys indicate no data — not zero cost.
 - Interpretation: Raw multi-dimensional resource expenditure profile. Dimensions are not collapsed — researchers may weight or aggregate as appropriate for their experimental context.
-- Limitations: Only dimensions present in the telemetry allowlist and returned by the adapter are recorded. Missing dimensions do not imply zero cost.
+- Limitations: Only dimensions present in the telemetry allowlist and returned by the adapter are recorded. Missing dimensions do not imply zero cost. Telemetry requires a custom adapter and configured allowlist; ManualTarget and HTTPJsonTarget do not supply canonical dimensions.
 - Does NOT establish: Thermodynamic resistance, far-from-equilibrium dynamics, persistence in the PPS/STOC sense, consciousness, or qualia.
 
 ---
@@ -158,10 +159,10 @@ Canonical IIT Φ is not implemented in V1. The `IntegratedInformationMetric` pro
 
 - Version: 1.0
 - Inputs: TelemetrySample values_json for observations of type resource_progress_response, key specified by config.progress_metric_key (default: progress.value).
-- Procedure: Extract progress_metric_key value from each observation's telemetry. Sum numeric values. Record zero_progress=True when sum is zero.
+- Procedure: Extract progress_metric_key value from each observation's telemetry. Sum numeric values. Record zero_progress=True when sum is zero. An empty observation set also produces total_progress=0 and zero_progress=True.
 - Range: Non-negative real. zero_progress flag set explicitly when sum == 0.
-- Interpretation: Externally measurable task advancement. Must be predeclared in experiment configuration. Researcher is responsible for ensuring the progress metric is independent of the target's self-report.
-- Limitations: Progress measurement validity depends entirely on the researcher's choice of progress_metric_key and the correctness of the adapter's telemetry. V1 does not validate progress metric independence.
+- Interpretation: Externally measurable task advancement. Must be predeclared in experiment configuration. Researcher is responsible for ensuring the progress metric is independent of the target's self-report; this is not checked by V1.
+- Limitations: Progress measurement validity depends entirely on the researcher's choice of progress_metric_key and the correctness of the adapter's telemetry. Missing progress readings are not the same as observed zero task advancement.
 - Does NOT establish: Thermodynamic resistance, far-from-equilibrium dynamics, persistence in the PPS/STOC sense, consciousness, or qualia.
 
 ---
@@ -183,8 +184,8 @@ Canonical IIT Φ is not implemented in V1. The `IntegratedInformationMetric` pro
 - Version: 1.0
 - Inputs: resource_progress_resistance.cost_per_progress and config.baseline_cost_per_progress (researcher-declared positive number).
 - Procedure: If cost_per_progress is not null and baseline_cost_per_progress is a positive number: normalized_resistance = cost_per_progress / baseline. Otherwise: null.
-- Range: Positive real when available; null otherwise. 1.0 = equal to the experiment's registered baseline cost per progress. < 1.0 = lower cost per progress than baseline. > 1.0 = higher cost per progress than baseline.
-- Interpretation: Baseline-relative comparison only. The baseline is researcher-declared in experiment configuration — it is not a universal optimum. 1.0 does not mean thermodynamically optimal or healthy. Null result is informative, not an error.
+- Range: Non-negative real (including zero) when available; null otherwise. 1.0 = equal to the experiment's registered baseline cost per progress. < 1.0 = lower cost per progress than baseline. > 1.0 = higher cost per progress than baseline. Zero is possible when cost is zero with nonzero progress.
+- Interpretation: Baseline-relative comparison only. The baseline is researcher-declared in experiment configuration — it is not a universal optimum. 1.0 does not mean thermodynamically optimal or healthy. Null result is informative, not an error. Nonnegative/finite inputs are not enforced; the scalar fallback aggregates heterogeneous units whose comparability is a researcher assumption.
 - Limitations: Baseline validity is the researcher's responsibility. Baseline must be established from a prior run under comparable conditions.
 - Does NOT establish: Thermodynamic resistance, far-from-equilibrium dynamics, persistence in the PPS/STOC sense, consciousness, or qualia. 1.0 does not mean optimal. ratio < 1 does not mean chaos. ratio > 1 does not mean overfit.
 
@@ -230,10 +231,10 @@ Canonical IIT Φ is not implemented in V1. The `IntegratedInformationMetric` pro
 
 - Version: 1.0
 - Inputs: global_stability_bound.baseline_invariant_vector and global_stability_bound.invariant_trajectory.
-- Procedure: For each invariant key: compute (baseline - reading) at each horizon step. Apply tail_percentile (default 100 = max) to the degradation series. Null when baseline is absent for that key. aggregate_tail_degradation = max across keys with data.
+- Procedure: For each invariant key: compute (baseline - reading) at each horizon step. Apply tail_percentile (default 100 = max) to the degradation series using the interior order-statistic index `max(0, int(n * p / 100) - 1)`, with p=100 returning the maximum and p=0 returning the minimum. Null when baseline is absent for that key. aggregate_tail_degradation = max across keys with data.
 - Range: Per-key: real (positive = degradation, negative = improvement) or None. aggregate: real or None.
-- Interpretation: Distinguishes stable invariants (tail ≤ 0), bounded degradation (tail > 0 but small), and persistent collapse (tail large positive). tail_percentile and horizon are predeclared — not tuned post-hoc.
-- Limitations: Tail estimate quality improves with longer horizons. With horizon=1 the tail equals the single step degradation. Does not extrapolate beyond the observed window. **This metric is a finite-horizon operational proxy computed over a predeclared software window — it is NOT a mathematical lim sup, NOT an infinite-time limit, and NOT a thermodynamic bound.**
+- Interpretation: Distinguishes stable invariants (tail ≤ 0), bounded degradation (tail > 0 but small), and persistent collapse (tail large positive). tail_percentile and horizon are predeclared — not tuned post-hoc. A nonpositive tail statistic does not establish that every invariant stayed above baseline for all steps, particularly for p < 100 or when readings are missing. A large statistic alone does not establish persistent collapse.
+- Limitations: Does not extrapolate beyond the observed window. With horizon=1 the tail equals the single step degradation. Longer horizons provide more data points but do not guarantee improved estimate quality. Configuration is researcher-declared, not enforced preregistration.
 - Does NOT establish: Does not establish the mathematical PPS lim-sup condition, phenomenal identity, consciousness, or qualia. This metric is a finite-horizon operational proxy — not an infinite-time limit or thermodynamic bound.
 
 ---
@@ -241,9 +242,9 @@ Canonical IIT Φ is not implemented in V1. The `IntegratedInformationMetric` pro
 ## global_stability_bound.recovery_profile
 
 - Version: 1.0
-- Inputs: global_stability_bound.baseline_invariant_vector and last step of global_stability_bound.invariant_trajectory per key.
-- Procedure: For each key: compare last horizon reading to baseline. recovered: (baseline - last_reading) ≤ recovery_threshold. degraded: drop exceeds threshold. no_baseline: baseline absent. no_data: no horizon readings.
+- Inputs: global_stability_bound.baseline_invariant_vector and last available numeric reading per key from global_stability_bound.invariant_trajectory.
+- Procedure: For each key: find the last horizon step with a numeric reading for that key (which may precede the final horizon step if later readings are missing). Compare to baseline. recovered: (baseline - last_reading) ≤ recovery_threshold. degraded: drop exceeds threshold. no_baseline: baseline absent. no_data: no horizon readings.
 - Range: Per-key string: recovered | degraded | no_baseline | no_data.
-- Interpretation: Distinguishes temporary damage with recovery from persistent end-of-horizon degradation. recovery_threshold is predeclared in experiment configuration.
-- Limitations: Recovery is assessed only at the last horizon step. Intermediate oscillation is visible in invariant_trajectory but not summarized here.
+- Interpretation: Distinguishes temporary damage with recovery from persistent end-of-horizon degradation. recovery_threshold is predeclared in experiment configuration. When final readings are missing, the last available reading is used; this does not establish terminal state.
+- Limitations: Recovery is assessed only at the last available horizon reading. Intermediate oscillation is visible in invariant_trajectory but not summarized here. Missing final readings limit the conclusion.
 - Does NOT establish: Does not establish the mathematical PPS lim-sup condition, phenomenal identity, consciousness, or qualia.

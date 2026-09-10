@@ -405,7 +405,7 @@ def test_full_run_completes(tmp_repo):
     assert len(tmp_repo.list_metric_results(run.id)) == 5
 
 
-def test_full_run_telemetry_reaches_metrics(tmp_repo):
+def test_full_run_telemetry_persisted_to_samples_table(tmp_repo):
     from phitest.domain.models import TargetResponse
 
     class GSBAdapter:

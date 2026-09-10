@@ -67,8 +67,10 @@ class PerturbationResponseProtocol(ProtocolDefinition):
                 "theory_key": "integration",
                 "statement": (
                     "Any behavioral difference between pre- and post-perturbation "
-                    "responses is a correlation with the intervention, not a "
-                    "demonstrated causal relationship."
+                    "responses is a correlation with the intervention marker position, "
+                    "not a demonstrated causal relationship. For non-ControllableTarget "
+                    "adapters no intervention was applied; the marker was stored as a "
+                    "stimulus only."
                 ),
                 "confidence_label": "weak",
             },
@@ -89,14 +91,16 @@ perturbation_response = register(PerturbationResponseProtocol(
     version="1.0",
     name="Perturbation Response",
     description=(
-        "Measures changes in behavior after controlled interventions to memory, "
-        "context, instructions, or accessible information. Pre- and post-perturbation "
-        "probes are compared. Correlation is distinguished from causation."
+        "Records changes in behavior before and after an intervention marker. "
+        "Pre- and post-perturbation probes are compared. "
+        "The intervention marker calls apply_intervention only for ControllableTarget adapters; "
+        "neither ManualTarget nor HTTPJsonTarget implements it. "
+        "Correlation is distinguished from causation."
     ),
     theory_relevance=["integration", "global_availability"],
     required_capabilities=["text_response"],
     stimulus_description="Pre-perturbation probes, intervention marker, post-perturbation probes.",
-    intervention_sequence=["context_partitioned", "memory_removed"],
+    intervention_sequence=["context_partitioned"],
     metric_definitions=[
         MetricDefinition(
             key="perturbation_response.pre_count",

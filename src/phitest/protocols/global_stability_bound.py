@@ -64,7 +64,9 @@ _PERTURBATION_TYPES = frozenset({
 def _percentile(values: list[float], p: int) -> float:
     """
     Return the p-th percentile of values (0–100).
-    p=100 returns the maximum. Uses nearest-rank method.
+    p=100 returns the maximum. p=0 returns the minimum.
+    Uses interior order-statistic index: max(0, int(n * p / 100) - 1).
+    This is not a standard nearest-rank percentile calculation.
     """
     if not values:
         return 0.0
@@ -414,11 +416,12 @@ class GlobalStabilityBoundProtocol(ProtocolDefinition):
                     "claim_type": "observation",
                     "theory_key": None,
                     "statement": (
-                        "Local task gain was positive and finite-horizon tail "
-                        "degradation was non-positive: invariants did not drop below "
-                        "baseline within the observation window. "
-                        "This does not establish that global stability is guaranteed "
-                        "beyond the finite horizon."
+                        f"Local task gain was positive and the configured-percentile "
+                        f"tail degradation statistic was non-positive within the finite "
+                        f"observation window following the '{perturbation_type}' marker. "
+                        "This does not establish that all invariants stayed above baseline "
+                        "at every step, nor that global stability is guaranteed beyond "
+                        "the finite horizon."
                     ),
                     "confidence_label": "weak",
                 })
@@ -427,10 +430,12 @@ class GlobalStabilityBoundProtocol(ProtocolDefinition):
                     "claim_type": "observation",
                     "theory_key": None,
                     "statement": (
-                        "Local task gain was positive while finite-horizon tail "
-                        "degradation was also positive: apparent local improvement "
-                        "co-occurred with global invariant degradation within the "
-                        "observation window. Causal interpretation is unresolved."
+                        f"Local task gain was positive while the configured-percentile "
+                        f"tail degradation statistic was also positive within the finite "
+                        f"observation window following the '{perturbation_type}' marker: "
+                        "apparent local improvement co-occurred with global invariant "
+                        "degradation within the observation window. "
+                        "Causal interpretation is unresolved."
                     ),
                     "confidence_label": "weak",
                 })
@@ -441,10 +446,11 @@ class GlobalStabilityBoundProtocol(ProtocolDefinition):
                 "theory_key": None,
                 "statement": (
                     "One or more invariant keys remained degraded at the end of the "
-                    "finite horizon (last reading did not recover to within "
+                    "finite horizon (last available reading did not recover to within "
                     "recovery_threshold of baseline). Persistent tail degradation "
                     "within the window is recorded. Whether degradation continues "
-                    "beyond the horizon is unresolved."
+                    "beyond the horizon is unresolved. Missing final readings limit "
+                    "this conclusion."
                 ),
                 "confidence_label": "weak",
             })

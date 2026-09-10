@@ -27,8 +27,8 @@ If neither channel is available, open a GitHub issue with only enough detail to 
 
 ## Scope notes
 
-- ɸTest is a local-first tool. It binds to localhost by default and is not designed for public internet exposure without additional hardening.
-- The `HTTPJsonTarget` adapter sends HTTP requests to user-configured local endpoints. The URL scheme is validated (http/https only). Authentication tokens are read from environment variables and never stored in the database or audit log.
+- ɸTest is a local-first tool. The server command defaults to loopback (`--port 9092` without `--host`). The application does not enforce local-only deployment; `HTTPJsonTarget` accepts any http/https URL configured by the researcher.
+- The `HTTPJsonTarget` adapter sends HTTP requests to user-configured endpoints. The URL scheme is validated (http/https only). Authentication tokens are read from the environment variable named in the `auth_env` adapter config key and sent as `Authorization: Bearer`. Auth tokens are not stored in the database or audit log. User-supplied configuration text and error strings are not comprehensively scrubbed.
 - Environment variable references (e.g., `PHITEST_TARGET_TOKEN`) are the expected mechanism for secrets. Do not commit `.env` files containing real tokens.
 - The SQLite database contains experiment observations and audit events. Treat it as sensitive research data.
 

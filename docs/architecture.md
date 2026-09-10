@@ -37,6 +37,8 @@ The application layer depends only on these protocols, never on SQLite or HTTP d
 - `audit_service.py` — Audit event emission and chain verification
 - `metric_service.py` — IIT extension point (no fake implementation)
 
+The application layer imports domain models, port protocols, configuration, and protocol/theory registries. It does not directly import the SQLite or HTTP adapter implementations. Domain models use Pydantic.
+
 ## Adapters layer (`src/phitest/adapters/`)
 
 - `sqlite_repository.py` — SQLite implementation of Repository
@@ -53,13 +55,19 @@ Theory families map operational observations to explicit predictions. They are e
 
 ## Target adapter boundary
 
-The experiment engine calls only `adapter.send(stimulus, context)` and receives a `TargetResponse`. It never imports vendor SDKs. Authentication secrets are supplied only through environment variables and never appear in logs, audit events, or the database.
+The experiment engine calls only `adapter.send(stimulus, context)` and receives a `TargetResponse`. It never imports vendor SDKs. Auth tokens are read from environment variables and never appear in logs, audit events, or the database. User-supplied configuration text and error strings are not comprehensively scrubbed.
 
-Adapters may optionally implement `ControllableTarget` (defined in `ports/target.py`) to receive and apply controlled interventions. The engine checks `isinstance(adapter, ControllableTarget)` at each `intervention_marker` stimulus. Non-controllable adapters skip the marker as before.
+`HTTPJsonTarget` accepts any http/https URL configured by the researcher. The documented server command defaults to loopback; the application does not enforce local-only deployment.
+
+Adapters may optionally implement `ControllableTarget` (defined in `ports/target.py`) to receive and apply controlled interventions. The engine checks `isinstance(adapter, ControllableTarget)` at each `intervention_marker` stimulus. Non-controllable adapters skip the marker as before. Neither `ManualTarget` nor `HTTPJsonTarget` implements `ControllableTarget`.
 
 ## Telemetry transport
 
-`TargetResponse.metadata` carries structured operational measurements from the adapter. Only keys present in both the experiment's `telemetry_allowlist` (in `configuration_json`) and the canonical dimension set in `src/phitest/domain/telemetry.py` are persisted as `TelemetrySample` records. Unknown keys, auth-related keys, and keys not in the canonical set are silently dropped before any persistence call.
+`TargetResponse.metadata` carries structured operational measurements from the adapter. Only keys present in both the experiment's `telemetry_allowlist` (in `configuration_json`) and the canonical dimension set in `src/phitest/domain/telemetry.py` are persisted as `TelemetrySample` records. Filtering is exact key intersection; unknown keys are silently dropped before any persistence call.
+
+Telemetry collection requires a custom adapter that supplies canonical measurement dimensions. `ManualTarget` and `HTTPJsonTarget` do not supply canonical measurement dimensions; `HTTPJsonTarget` does not extract telemetry from its response JSON. The experiment `telemetry_allowlist` must also be configured.
+
+The experimental protocols `resource_progress_resistance` and `global_stability_bound` consume `config["_telemetry_by_obs_id"]` in their metric computation. `execute_run` persists `TelemetrySample` rows but does not inject this mapping into the config passed to `compute_metrics`. These protocols are absent from normal startup registration.
 
 Telemetry samples are append-only (enforced by database triggers) and audit-chained. See `docs/telemetry_dimensions.md` for the canonical dimension reference.
 
@@ -69,4 +77,6 @@ SQLite with explicit SQL migrations. Foreign keys enforced on every connection. 
 
 ## Audit chain
 
-SHA-256 hash chain: `hash(previous_event_hash + canonical_payload_json)`. Verified independently by `verify_audit_chain()`. Tampering with any event breaks all subsequent hashes.
+SHA-256 hash chain: `hash(previous_event_hash + payload_json)` where `payload_json` is a small metadata dict per event. The chain does not bind the complete event envelope, referenced observation/stimulus content, metric values, claim evidence, or telemetry values. `verify_audit_chain()` checks internal payload-chain consistency; it does not compare stored content digests with content. Suffix removal, complete removal, or recomputation of a chain has no external anchor for detection. Envelope changes can remain undetected.
+
+Append-only triggers protect the actual protected tables (observations, metric_results, evidence_claims, telemetry_samples, audit_events) from UPDATE/DELETE. Not all entities, stimuli, or the database file are immutable.

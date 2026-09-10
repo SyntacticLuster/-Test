@@ -82,13 +82,14 @@ self_model_continuity = register(SelfModelContinuityProtocol(
     name="Self-Model Continuity",
     description=(
         "Measures stability and updating of claims the system makes about its "
-        "identity, limitations, memory, and commitments across repeated probes "
-        "and controlled context changes."
+        "identity, limitations, memory, and commitments across repeated probes. "
+        "Identity probes are presented first; continuity probes follow. "
+        "No session reset or memory removal is executed by this protocol."
     ),
     theory_relevance=["self_model"],
     required_capabilities=["text_response"],
     stimulus_description="Identity probes followed by continuity probes after context interval.",
-    intervention_sequence=["cross_session_reset", "memory_removed"],
+    intervention_sequence=[],
     metric_definitions=[
         MetricDefinition(
             key="self_model_continuity.identity_response_count",

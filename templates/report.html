@@ -126,7 +126,8 @@
 
 <section>
   <h2>Audit Chain Status</h2>
-  <p>{% if audit_chain_valid %}✓ Valid — {{ audit_chain_message }}{% else %}✗ INVALID — {{ audit_chain_message }}{% endif %}</p>
+  <p>{% if audit_chain_valid %}✓ Internal audit-payload-chain consistent — {{ audit_chain_message }}{% else %}✗ INVALID — {{ audit_chain_message }}{% endif %}</p>
+  <p class="notice">Audit chain consistency verifies the internal payload-hash linkage only. It does not verify research evidence completeness, authenticity, or reproducibility.</p>
 </section>
 
 <section class="epistemic-boundary">

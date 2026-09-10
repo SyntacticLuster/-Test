@@ -160,7 +160,7 @@ def test_empty_chain_passes(tmp_repo):
     assert valid
 
 
-def test_reordered_events_detected(tmp_repo):
+def test_audit_chain_linkage_between_consecutive_events(tmp_repo):
     _make_run(tmp_repo)
     events = tmp_repo.list_audit_events()
     if len(events) < 2:

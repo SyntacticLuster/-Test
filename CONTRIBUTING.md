@@ -21,7 +21,7 @@ source venv-wsl/bin/activate
 pytest -q
 ```
 
-Expected: 47 passed, 0 failed. All contributions must maintain this baseline.
+All contributions must maintain a passing suite. Run `pytest -q` to verify the current count.
 
 ## Running the server
 
@@ -46,7 +46,7 @@ uvicorn app:app --reload --port 9092
 
 ## Epistemic boundary — non-negotiable
 
-ɸTest mechanically enforces that evidence is classified into exactly six types:
+ɸTest uses six intended evidence claim types as a convention enforced by built-in protocol code and contributor requirements:
 
 ```
 observation
@@ -56,6 +56,8 @@ inference
 self_report
 unresolved
 ```
+
+`EvidenceClaim.claim_type` is a plain string field; the database has no vocabulary CHECK constraint. Contributors must use only these types and must not introduce new claim types without review against `docs/scientific_contract.md`.
 
 Contributions must not:
 

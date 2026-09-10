@@ -17,7 +17,9 @@ from phitest.domain.errors import NotFoundError, ValidationError
 from phitest.protocols.registry import list_protocols, get_protocol
 from phitest.theories.base import list_theories
 
-# Ensure all protocols and theories are registered
+# Ensure the six startup protocols and four theory families are registered.
+# resource_progress_resistance and global_stability_bound are experimental
+# source-level implementations not registered here.
 import phitest.protocols.partition_sensitivity  # noqa: F401
 import phitest.protocols.global_availability    # noqa: F401
 import phitest.protocols.metacognitive_calibration  # noqa: F401

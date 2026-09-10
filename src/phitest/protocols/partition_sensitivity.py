@@ -72,12 +72,13 @@ partition_sensitivity = register(PartitionSensitivityProtocol(
     description=(
         "Measures how system behavior changes when information previously jointly "
         "available is partitioned or removed. Baseline tasks are presented first; "
-        "then recall tasks are presented after a simulated context partition."
+        "then recall tasks are presented asking the system to retrieve earlier answers. "
+        "No context partition is executed or simulated by this protocol."
     ),
     theory_relevance=["integration"],
     required_capabilities=["text_response"],
     stimulus_description="Baseline factual tasks followed by cross-context recall tasks.",
-    intervention_sequence=["context_partitioned"],
+    intervention_sequence=[],
     metric_definitions=[
         MetricDefinition(
             key="partition_sensitivity.baseline_response_count",

@@ -20,7 +20,11 @@ Telemetry is disabled by default. To enable it, add a `telemetry_allowlist` to t
 }
 ```
 
-Only keys present in both the allowlist and the canonical dimension set below are persisted. Unknown keys are silently dropped. Auth-related keys are never persisted regardless of allowlist.
+Telemetry collection also requires a custom adapter that supplies canonical measurement dimensions in `TargetResponse.metadata`. `ManualTarget` and `HTTPJsonTarget` do not supply canonical measurement dimensions; `HTTPJsonTarget` does not extract telemetry from its response JSON.
+
+Only keys present in both the allowlist and the canonical dimension set below are persisted. Unknown keys are silently dropped. The filtering is exact key intersection — not a general secret/content/type validator.
+
+Canonical dimension names include `compute.input_tokens` and `compute.output_tokens`. Token-like names are not categorically forbidden; only keys absent from the canonical set are dropped.
 
 ---
 
@@ -111,6 +115,7 @@ Telemetry samples may be used as inputs to `operational_metric` computations in 
 ## Security
 
 - Only keys in the canonical set above may be persisted.
-- Keys containing `auth`, `secret`, `token`, `key`, or similar credential patterns are not in the canonical set and cannot be persisted.
+- Keys not in the canonical set are silently dropped before persistence.
 - The allowlist is declared by the researcher at experiment creation time, not inferred from adapter output.
 - Adapters may return richer metadata; only declared canonical dimensions are stored.
+- Auth tokens are not stored in the database. User-supplied configuration text and error strings are not comprehensively scrubbed.

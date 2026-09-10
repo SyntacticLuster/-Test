@@ -280,9 +280,11 @@ class ResourceProgressResistanceProtocol(ProtocolDefinition):
                 "claim_type": "observation",
                 "theory_key": None,
                 "statement": (
-                    "Total measured progress was zero in this run. "
+                    "Total measured progress was zero in this run "
+                    "(no numeric progress readings were present or all were zero). "
                     "cost_per_progress is undefined (null). "
-                    "Resource expenditure was recorded but cannot be normalized against progress."
+                    "Resource dimensions may have been recorded but cannot be "
+                    "normalized against progress."
                 ),
                 "confidence_label": "not_applicable",
             })

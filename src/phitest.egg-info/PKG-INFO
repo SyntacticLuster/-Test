@@ -215,7 +215,7 @@ Dynamic: license-file
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-green.svg)](LICENSE)
 
-A standalone, local-first research framework for conducting controlled, repeatable, falsification-oriented experiments on artificial systems with respect to theories and observable correlates associated with consciousness, self-modeling, integration, metacognition, memory continuity, and phenomenal-report behavior.
+A standalone, local-first research framework for conducting falsification-oriented experiments on artificial systems with respect to theories and observable correlates associated with consciousness, self-modeling, integration, metacognition, memory continuity, and phenomenal-report behavior.
 
 ---
 
@@ -229,7 +229,7 @@ A standalone, local-first research framework for conducting controlled, repeatab
 - measure qualia directly
 - produce a binary "conscious / not conscious" verdict
 - implement canonical IIT Φ
-- connect to any cloud service or external API
+- connect to any cloud service or external API by default (the server binds to loopback; `HTTPJsonTarget` accepts any http/https URL configured by the researcher)
 
 A system saying "I experience red" is evidence of a **self-report**, not direct evidence of phenomenal experience. ɸTest preserves this distinction mechanically in the data model and every generated report.
 
@@ -237,18 +237,20 @@ A system saying "I experience red" is evidence of a **self-report**, not direct 
 
 ## What ɸTest does
 
-ɸTest collects reproducible observations, performs controlled perturbations, computes explicitly defined operational metrics, and reports which theory-derived predictions are supported, contradicted, unresolved, or untestable by the available evidence.
+ɸTest collects observations with deterministic stimulus generation, records responses, computes explicitly defined operational metrics, and produces structured reports grouping evidence by type.
 
-Evidence is classified into exactly six types — enforced in the schema, not just documented:
+Evidence uses six intended claim types — a convention enforced by built-in protocol code and contributor requirements, not by a SQL vocabulary CHECK constraint:
 
 | Type | Meaning |
 |------|---------|
 | `observation` | Directly recorded output from the target system |
 | `operational_metric` | Derived measurement with explicit definition and version |
-| `theory_prediction` | Prediction associated with a named theoretical family |
-| `inference` | Interpretation based on observations and/or metrics |
+| `theory_prediction` | Prediction associated with a named theoretical family — unevaluated in V1 |
+| `inference` | Methodological caution or interpretive note |
 | `self_report` | Target statement about its own state — never promoted to phenomenal evidence |
 | `unresolved` | Proposition the experiment cannot establish |
+
+In V1: `supported_predictions` and `contradicted_predictions` are always empty; `theory_prediction` claims are recorded but not evaluated against outcomes; there is no automated prediction evaluator and no `untestable` outcome type.
 
 ---
 
@@ -286,7 +288,7 @@ docs/                       Scientific contract, architecture, metric definition
 
 Dependency direction: `domain ← ports ← application ← adapters ← app.py`
 
-The application layer depends only on port protocols, never on SQLite or HTTP directly.
+The application layer imports domain models, port protocols, configuration, and protocol/theory registries. It does not directly import the SQLite or HTTP adapter implementations. Domain models use Pydantic.
 
 ---
 
@@ -320,7 +322,7 @@ source venv-wsl/bin/activate
 pytest -q
 ```
 
-Expected: 47 passed, 0 failed.
+Run the suite and check the output for the current count.
 
 ---
 
@@ -338,12 +340,13 @@ For automated targets, set `PHITEST_TARGET_TOKEN` in your environment and config
 
 ## Evidence and audit model
 
-Every experiment run produces an append-only, tamper-evident audit chain:
+Every experiment run produces an append-only audit chain:
 
-- All observations, interventions, metric results, and evidence claims are stored in append-only tables enforced by database triggers
-- Each audit event is SHA-256 hashed against the previous event hash
-- `verify_audit_chain()` detects payload tampering, event deletion, and reordering
-- Authentication secrets are never stored in the database or audit log
+- Observations, metric results, evidence claims, and telemetry samples are stored in append-only tables protected by database UPDATE/DELETE triggers
+- Each audit event records `hash(previous_event_hash + payload_json)` — the payload is a small metadata dict, not the full observation content or metric values
+- `verify_audit_chain()` detects payload-dict tampering and event deletion; it does not compare stored content digests with observation/metric content
+- The chain has no external anchor: suffix removal or chain recomputation cannot be detected by `verify_audit_chain()` alone
+- Auth tokens are not stored in the database; user-supplied configuration text and error strings are not comprehensively scrubbed
 
 ---
 
@@ -351,8 +354,8 @@ Every experiment run produces an append-only, tamper-evident audit chain:
 
 | Adapter | Use |
 |---------|-----|
-| `ManualTarget` | Researcher enters responses manually — no network required |
-| `HTTPJsonTarget` | Sends stimuli to a local HTTP endpoint; auth token via `PHITEST_TARGET_TOKEN` env var |
+| `ManualTarget` | Researcher enters responses manually — no network required; repeats configured response text across all stimuli |
+| `HTTPJsonTarget` | Sends stimuli to any http/https endpoint; auth token read from the env var named in `auth_env` config key and sent as `Authorization: Bearer`; does not extract telemetry from response JSON |
 
 The adapter interface is a simple protocol — custom adapters can be added without modifying application code.
 
@@ -360,9 +363,11 @@ The adapter interface is a simple protocol — custom adapters can be added with
 
 ## Project status
 
-V1 — initial implementation. All six protocols operational. 47/47 tests passing.
+V1 — initial implementation. All six startup protocols operational. Two additional experimental protocols (`resource_progress_resistance`, `global_stability_bound`) exist at source level but are not registered at startup.
 
 V1 metrics are behavioral proxies. Automated scoring of response correctness is not implemented. Canonical IIT Φ is not implemented. See [`docs/scientific_contract.md`](docs/scientific_contract.md) and [`docs/metric_definitions.md`](docs/metric_definitions.md).
+
+Run `pytest -q` to verify the current test count.
 
 ---
 
@@ -372,7 +377,9 @@ V1 metrics are behavioral proxies. Automated scoring of response correctness is 
 - Canonical IIT Φ is not implemented. An extension point exists for future mathematically specified implementations.
 - Self-reports are labeled as self-report behavior, not phenomenal evidence.
 - Automated scoring of response correctness requires researcher judgment in V1.
-- V1 does not establish causal relationships — only behavioral correlations with interventions.
+- V1 does not establish causal relationships — only behavioral correlations with stimuli and markers.
+- Stimulus generation is deterministic for a fixed seed, protocol version, and configuration. Target responses, model state, and decoding are not guaranteed reproducible.
+- The runner calls `send(content)` without supplying conversation history. `ManualTarget` repeats configured response text across all stimuli.
 
 ---
 

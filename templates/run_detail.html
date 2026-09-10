@@ -13,7 +13,7 @@
   {% if run.failure_reason %}<dt>Failure</dt><dd class="error">{{ run.failure_reason }}</dd>{% endif %}
 </dl>
 
-<p>Audit chain: <strong>{% if chain_valid %}✓ Valid{% else %}✗ INVALID — {{ chain_msg }}{% endif %}</strong></p>
+<p>Audit chain: <strong>{% if chain_valid %}✓ Internal payload-chain consistent{% else %}✗ INVALID — {{ chain_msg }}{% endif %}</strong> (internal consistency only — not verified research evidence or reproducibility)</p>
 {% if run.status == 'completed' %}<p><a href="/runs/{{ run.id }}/report">View Report</a></p>{% endif %}
 
 <h2>Stimuli ({{ stimuli|length }})</h2>
