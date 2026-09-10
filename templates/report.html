@@ -72,18 +72,36 @@
   {% else %}<p>No theory families associated with this experiment.</p>{% endif %}
 </section>
 
-<section>
+<section id="supported-predictions">
   <h2>Supported Predictions</h2>
   {% if supported_predictions %}
   {% for c in supported_predictions %}<div class="evidence-block supported"><p>{{ c.statement }}</p></div>{% endfor %}
   {% else %}<p>None established.</p>{% endif %}
 </section>
 
-<section>
+<section id="contradicted-predictions">
   <h2>Contradicted Predictions</h2>
   {% if contradicted_predictions %}
   {% for c in contradicted_predictions %}<div class="evidence-block contradicted"><p>{{ c.statement }}</p></div>{% endfor %}
   {% else %}<p>None established.</p>{% endif %}
+</section>
+
+<section id="unevaluated-predictions">
+  <h2>Unevaluated Theory Predictions</h2>
+  <p class="notice">No evaluated outcome has been established for the following predictions. Evaluation requires explicit prediction identity, expected outcome, observed evidence, and a defined relationship — none of which are present in the current representation.</p>
+  {% for c in unevaluated_predictions %}
+  <div class="evidence-block"><p>{{ c.statement }}</p></div>
+  {% else %}<p>None recorded.</p>
+  {% endfor %}
+</section>
+
+<section id="methodological-inferences">
+  <h2>Methodological Inferences</h2>
+  <p class="notice">The following are methodological cautions or interpretive notes, not evaluated prediction outcomes.</p>
+  {% for c in methodological_inferences %}
+  <div class="evidence-block"><p>{{ c.statement }}</p></div>
+  {% else %}<p>None recorded.</p>
+  {% endfor %}
 </section>
 
 <section>

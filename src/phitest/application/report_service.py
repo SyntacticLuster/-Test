@@ -35,12 +35,12 @@ def generate_report(repo: Repository, run_id: str) -> dict:
     from phitest.application.audit_service import verify_audit_chain
     chain_valid, chain_message = verify_audit_chain(repo)
 
-    supported = [c for c in claims if c.claim_type == "theory_prediction"
-                 and c.confidence_label in ("moderate", "strong")]
-    contradicted = [c for c in claims if c.claim_type == "inference"
-                    and c.confidence_label == "weak"]
+    supported = []
+    contradicted = []
     unresolved = [c for c in claims if c.claim_type == "unresolved"]
     self_reports = [c for c in claims if c.claim_type == "self_report"]
+    unevaluated_predictions = [c for c in claims if c.claim_type == "theory_prediction"]
+    methodological_inferences = [c for c in claims if c.claim_type == "inference"]
 
     return {
         "subject": subject,
@@ -58,6 +58,8 @@ def generate_report(repo: Repository, run_id: str) -> dict:
         "contradicted_predictions": contradicted,
         "unresolved_predictions": unresolved,
         "self_reports": self_reports,
+        "unevaluated_predictions": unevaluated_predictions,
+        "methodological_inferences": methodological_inferences,
         "audit_chain_valid": chain_valid,
         "audit_chain_message": chain_message,
         "epistemic_boundary": EPISTEMIC_BOUNDARY,

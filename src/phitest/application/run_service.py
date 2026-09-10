@@ -180,7 +180,7 @@ def execute_run(repo: Repository, experiment_id: str, adapter: TargetAdapter,
                 claim_type=cd["claim_type"],
                 theory_key=cd.get("theory_key"),
                 statement=cd["statement"],
-                evidence_json="{}",
+                evidence_json=cd.get("evidence_json", "{}"),
                 confidence_label=cd.get("confidence_label", "not_applicable"),
                 created_at=_now(),
             )
