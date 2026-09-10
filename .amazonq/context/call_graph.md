@@ -1,10 +1,9 @@
 # PhiTest Call Graph
 
-Generated from repository source.
-HEAD: dc80d0af39a9b8b7398a3a3cfd5f0068a6ef957a
-Branch: stage1.5-protocol-registry-self-contained
+Source snapshot: 8864cfca9678bbe5ab6d07930c441f4a10bc8162
+Branch: publication-honesty-repair
 Working tree at generation: clean
-Generated UTC: 2026-09-10T04:15:00Z
+Generated UTC: 2026-09-10T06:00:00Z
 Method: Direct source file inspection; static call edge extraction.
 
 Edge notation:
@@ -63,7 +62,8 @@ run_service.execute_run [intervention_marker branch]
   -> adapter.apply_intervention(intvn_type, intvn_config)  [if ControllableTarget]
      source: run_service.py:74  resolution: interface-dispatch (ControllableTarget)
      notes: ManualTarget and HTTPJsonTarget do NOT implement ControllableTarget;
-            no Intervention row created for these adapters on intervention_marker
+            no Intervention row created for these adapters on intervention_marker;
+            no adapter call made; stimulus row is recorded but execution continues
 
 run_service.execute_run
   -> adapter.send(content)
@@ -77,7 +77,10 @@ run_service.execute_run
 run_service.execute_run [telemetry branch]
   -> repo.save_telemetry_sample(sample)
      source: run_service.py:118  resolution: interface-dispatch (Repository)
-     notes: only when telemetry_allowlist non-empty AND response.metadata non-empty
+     notes: only when telemetry_allowlist non-empty AND response.metadata non-empty;
+            telemetry persistence is distinct from telemetry-to-metric integration;
+            global_stability_bound and resource_progress_resistance consume
+            config["_telemetry_by_obs_id"] which execute_run does NOT inject
 
 run_service.execute_run
   -> protocol.compute_metrics(stimuli, observations, interventions, exp_config)
@@ -95,7 +98,7 @@ run_service.execute_run
 run_service.execute_run
   -> EvidenceClaim(...) construction
      source: run_service.py:149-157  resolution: static
-     notes: evidence_json=cd.get("evidence_json","{}") -- Stage 1: preserves producer value,
+     notes: evidence_json=cd.get("evidence_json","{}") -- preserves producer value,
              defaults to "{}" only when omitted; built-in protocols still emit no evidence_json
 
 run_service.execute_run
@@ -105,7 +108,8 @@ run_service.execute_run
 SQLiteRepository.save_evidence_claim(c: EvidenceClaim)
   -> INSERT INTO evidence_claims
      source: sqlite_repository.py:220  resolution: static
-     notes: append-only; DB trigger prevents UPDATE/DELETE
+     notes: append-only; DB trigger prevents UPDATE/DELETE;
+            no CHECK constraint on claim_type column
 
 ### Reverse path: report generation
 
@@ -136,14 +140,15 @@ report_service.generate_report
      source: report_service.py:28  resolution: interface-dispatch
   -> audit_service.verify_audit_chain(repo)
      source: report_service.py:35  resolution: static
-     notes: local import inside function body (imported at call time)
-  Claim classification (Stage 1):
+     notes: local import inside function body (imported at call time);
+            returns (bool, str); bool reflects internal payload-hash linkage only
+  Claim classification (Stage 1 -- unchanged):
      supported               = [] always (no confidence-based derivation)
      contradicted            = [] always (no confidence-based derivation)
      unresolved              = claim_type=="unresolved"
      self_reports            = claim_type=="self_report"
-     unevaluated_predictions = claim_type=="theory_prediction"  [Stage 1 addition]
-     methodological_inferences = claim_type=="inference"        [Stage 1 addition]
+     unevaluated_predictions = claim_type=="theory_prediction"
+     methodological_inferences = claim_type=="inference"
   -> returns dict
      source: report_service.py:42-67  resolution: static
 
@@ -157,7 +162,8 @@ app.run_report
      notes: report dict unpacked; report.html iterates supported_predictions,
             contradicted_predictions, unresolved_predictions, self_reports,
             unevaluated_predictions, methodological_inferences,
-            metrics, observations, stimuli, interventions, theories
+            metrics, observations, stimuli, interventions, theories;
+            audit section renders "Internal audit-payload-chain consistent" label
 
 ---
 
@@ -177,8 +183,10 @@ app.py module load
 global_stability_bound, resource_progress_resistance:
   NOT imported in app.py -- registered only when imported by tests.
   Not in _REGISTRY during normal application startup.
-  tests/test_protocols.py now imports both modules explicitly at module level
-  (Stage 1.5), making its registry coverage self-contained.
+  app.py comment: "resource_progress_resistance and global_stability_bound are
+  experimental source-level implementations not registered here."
+  tests/test_protocols.py imports both modules explicitly at module level,
+  making its registry coverage self-contained.
 
 ---
 
@@ -198,7 +206,18 @@ audit_service.emit
 SQLiteRepository.append_audit_event
   -> INSERT INTO audit_events
      source: sqlite_repository.py:260  resolution: static
-     notes: append-only trigger; no UPDATE/DELETE permitted
+     notes: append-only trigger; no UPDATE/DELETE permitted;
+            payload_json is a small metadata dict -- does NOT bind observation
+            content, metric values, or telemetry
+
+audit_service.verify_audit_chain(repo)
+  -> repo.list_audit_events()
+     resolution: interface-dispatch
+  Recomputes SHA-256(previous_hash + payload_json) at each step.
+  Returns (False, message) on first mismatch.
+  Scope: internal payload-hash linkage only.
+  Does NOT detect: suffix removal, chain recomputation, content tampering
+  outside the payload_json field.
 
 ---
 
@@ -214,13 +233,16 @@ app._build_adapter(subject)
 ManualTarget.send(stimulus)
   -> returns TargetResponse(text=self._response_text)
      source: manual_target.py:16  resolution: static
-     notes: no network; no ControllableTarget
+     notes: no network; no ControllableTarget; no canonical telemetry dimensions supplied
 
 HTTPJsonTarget.send(stimulus)
   -> urllib.request.urlopen(req, timeout)
      source: http_json_target.py:50  resolution: static (stdlib)
   -> raises AdapterError on URLError
   -> raises OversizedResponseError if response > MAX_OBSERVATION_LENGTH
+  notes: accepts any http/https URL; not restricted to loopback;
+         does NOT extract telemetry from response JSON;
+         does NOT implement ControllableTarget
 
 ---
 
@@ -240,17 +262,23 @@ app.experiment_detail
 ## Source/documentation discrepancies relevant to this map
 
 1. Intervention application:
-   Docs imply interventions are applied to the target.
-   Source: apply_intervention only called when isinstance(adapter, ControllableTarget).
+   Current source and docs: apply_intervention only called when isinstance(adapter, ControllableTarget).
    ManualTarget and HTTPJsonTarget are not ControllableTarget.
    For these adapters: intervention_marker -> Stimulus row only, no Intervention row.
+   perturbation_response inference claim now explicitly qualifies this in its statement.
 
 2. Two protocols not in app.py startup:
    global_stability_bound and resource_progress_resistance have full source and tests
    but are absent from app.py registration block. Not in _REGISTRY at normal startup.
+   app.py comment labels them "experimental source-level implementations not registered here."
 
-3. evidence_json transport (Stage 1 resolved hardcoding):
-   Pre-Stage 1: run_service hardcoded evidence_json="{}" for every EvidenceClaim.
-   Stage 1: run_service uses cd.get("evidence_json","{}") -- producer value preserved.
+3. evidence_json transport:
+   run_service uses cd.get("evidence_json","{}") -- producer value preserved.
    Built-in protocols still emit no evidence_json key; field remains "{}" in production.
-   Transport path is now correct; field is no longer structurally unused.
+   Transport path is correct; field is no longer structurally unused.
+
+4. Audit chain scope:
+   verify_audit_chain checks internal payload-hash linkage only.
+   Templates now display "Internal audit-payload-chain consistent" rather than "Valid".
+   The distinction between internal consistency and research evidence authenticity
+   is now surfaced in both report.html and run_detail.html.
