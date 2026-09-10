@@ -179,6 +179,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 See [SECURITY.md](SECURITY.md).
 
-## License
+## Copyright and license
 
-Apache-2.0. See [LICENSE](LICENSE).
+Copyright © 2026 OrbitSuite, Inc.
+
+ɸTest was originally created by Aaron McCarthy.
+
+Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
