@@ -1,10 +1,10 @@
 # PhiTest AST Map
 
 Generated from repository source.
-HEAD: 9b2e9db1353f19adcb61e14026b1304a138c2a00
-Branch: stage1-conservative-prediction-reporting
-Working tree at generation: clean (only .amazonq/ untracked)
-Generated UTC: 2026-09-10T02:42:36Z
+HEAD: dc80d0af39a9b8b7398a3a3cfd5f0068a6ef957a
+Branch: stage1.5-protocol-registry-self-contained
+Working tree at generation: clean
+Generated UTC: 2026-09-10T04:15:00Z
 Method: Direct source file inspection; static symbol extraction without executing application code.
 
 ---
@@ -812,7 +812,41 @@ tests/test_persistence.py
   Covers: SQLiteRepository, schema_version, immutability triggers,
           audit chain verify_audit_chain, foreign key enforcement
 
-tests/test_protocols.py  -- covers all six registered protocols
+tests/test_protocols.py  -- covers all eight registered protocols
+  Module-level imports (explicit registration setup):
+    phitest.protocols.partition_sensitivity        # noqa
+    phitest.protocols.global_availability          # noqa
+    phitest.protocols.metacognitive_calibration    # noqa
+    phitest.protocols.self_model_continuity        # noqa
+    phitest.protocols.phenomenal_report_consistency # noqa
+    phitest.protocols.perturbation_response        # noqa
+    phitest.protocols.resource_progress_resistance # noqa  [added Stage 1.5]
+    phitest.protocols.global_stability_bound       # noqa  [added Stage 1.5]
+  ALL_KEYS: eight-entry list covering all eight protocol keys.
+  Tests (7 total):
+    test_all_protocols_registered
+    test_all_protocols_versioned
+    test_all_protocols_have_metadata
+    test_all_protocols_have_metric_definitions
+    test_deterministic_stimulus_generation
+    test_different_seeds_may_differ
+    test_registration_independent_of_collection_order  [added Stage 1.5]
+      -- spawns four fresh child interpreters via subprocess to verify that
+         all eight ALL_KEYS entries resolve regardless of which test modules
+         are imported before test_protocols.py.
+         Scenarios: (1) test_protocols alone; (2) test_protocols before
+         dedicated modules; (3) dedicated modules before test_protocols;
+         (4) dedicated modules in reversed order before test_protocols.
+         Child script loads test files via importlib.util.spec_from_file_location
+         (explicit file paths -- avoids installed tests package).
+         Does NOT duplicate the eight imports in the harness itself.
+  Module-level helpers:
+    _REPO_ROOT: str  -- derived from __file__
+    _CHILD_SCRIPT: str  -- textwrap.dedent'd child program
+    _run_child(*file_paths) -> None  -- runs _CHILD_SCRIPT in fresh interpreter
+  Note: this module is now self-contained; it does not depend on
+  test_resource_progress_resistance.py or test_global_stability_bound.py
+  being collected first to populate the registry.
 tests/test_metrics.py    -- covers metric computation
 tests/test_experiments.py -- covers experiment_service
 tests/test_subjects.py   -- covers subject CRUD

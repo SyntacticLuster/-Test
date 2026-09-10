@@ -1,10 +1,10 @@
 # PhiTest Call Graph
 
 Generated from repository source.
-HEAD: 9b2e9db1353f19adcb61e14026b1304a138c2a00
-Branch: stage1-conservative-prediction-reporting
-Working tree at generation: clean (only .amazonq/ untracked)
-Generated UTC: 2026-09-10T02:42:36Z
+HEAD: dc80d0af39a9b8b7398a3a3cfd5f0068a6ef957a
+Branch: stage1.5-protocol-registry-self-contained
+Working tree at generation: clean
+Generated UTC: 2026-09-10T04:15:00Z
 Method: Direct source file inspection; static call edge extraction.
 
 Edge notation:
@@ -177,6 +177,8 @@ app.py module load
 global_stability_bound, resource_progress_resistance:
   NOT imported in app.py -- registered only when imported by tests.
   Not in _REGISTRY during normal application startup.
+  tests/test_protocols.py now imports both modules explicitly at module level
+  (Stage 1.5), making its registry coverage self-contained.
 
 ---
 

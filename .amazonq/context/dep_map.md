@@ -1,10 +1,10 @@
 # PhiTest Dependency Map
 
 Generated from repository source.
-HEAD: 9b2e9db1353f19adcb61e14026b1304a138c2a00
-Branch: stage1-conservative-prediction-reporting
-Working tree at generation: clean (only .amazonq/ untracked)
-Generated UTC: 2026-09-10T02:42:36Z
+HEAD: dc80d0af39a9b8b7398a3a3cfd5f0068a6ef957a
+Branch: stage1.5-protocol-registry-self-contained
+Working tree at generation: clean
+Generated UTC: 2026-09-10T04:15:00Z
 Method: Direct source file inspection; import analysis.
 
 ---
@@ -69,6 +69,22 @@ Documented direction: domain <- ports <- application <- adapters <- app.py
            report_service, audit_service.verify_audit_chain, domain.errors,
            protocols.registry, theories.base
   side-effect imports: 6 protocol modules + 4 theory modules
+  NOTE: resource_progress_resistance and global_stability_bound are NOT in
+  app.py side-effect imports. Production startup registration gap is deferred.
+
+### tests/test_protocols.py (Stage 1.5 update)
+  imports: subprocess, sys, textwrap, pytest
+  side-effect imports (explicit registration): all eight protocol modules
+    phitest.protocols.partition_sensitivity
+    phitest.protocols.global_availability
+    phitest.protocols.metacognitive_calibration
+    phitest.protocols.self_model_continuity
+    phitest.protocols.phenomenal_report_consistency
+    phitest.protocols.perturbation_response
+    phitest.protocols.resource_progress_resistance  [added Stage 1.5]
+    phitest.protocols.global_stability_bound        [added Stage 1.5]
+  This module is now self-contained: it does not depend on collection order
+  of peer test modules to populate the registry for its eight-key ALL_KEYS.
 
 ## 4. Protocol dependency surface
 
